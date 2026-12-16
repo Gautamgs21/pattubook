@@ -17,13 +17,16 @@ module.exports = route({
     const me = await A.getSessionUser(req); if (!me) return unauthorized(res);
     if (me.privilege !== 'admin') return res.json({ success: false, message: 'Only Admin users can add members.' });
     const name = str(req.body.name, 60);
+    const email = str(req.body.email, 160).toLowerCase();
+    const phone = str(req.body.phone, 20);
     if (!name) return res.json({ success: false, message: 'Name cannot be empty.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.json({ success: false, message: 'Enter a valid email address.' });
     const db = await getDb();
     if (await db.collection('members').findOne({ nameLower: name.toLowerCase() }))
       return res.json({ success: false, message: `"${name}" already exists.` });
     await db.collection('members').insertOne({
       name, nameLower: name.toLowerCase(), userId: new ObjectId().toString().slice(-6),
-      pinHash: null, privilege: 'user', createdAt: new Date(),
+      pinHash: null, privilege: 'user', email, phone, preferences: { theme: 'light', scheme: 'indigo' }, createdAt: new Date(),
     });
     res.json({ success: true, message: `"${name}" added! Use Edit to set their PIN so they can log in.` });
   },
@@ -47,7 +50,10 @@ module.exports = route({
     const pinCheck = await A.checkPin(me, currentPin);
     if (!pinCheck.ok) return res.json({ success: false, message: pinCheck.message.replace('Incorrect PIN.', 'Current PIN is incorrect.') });
 
-    const set = { name: newName, nameLower: newName.toLowerCase() };
+    const email = str(req.body.email, 160).toLowerCase();
+    const phone = str(req.body.phone, 20);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.json({ success: false, message: 'Enter a valid email address.' });
+    const set = { name: newName, nameLower: newName.toLowerCase(), email, phone };
     if (newName.toLowerCase() !== target.nameLower) {
       const clash = await members.findOne({ nameLower: set.nameLower, _id: { $ne: target._id } });
       if (clash) return res.json({ success: false, message: `"${newName}" already exists.` });
