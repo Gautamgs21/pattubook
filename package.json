@@ -1,0 +1,16 @@
+{
+  "name": "ledgerly",
+  "version": "2.0.0",
+  "private": true,
+  "description": "LEDGERLY - shared expense ledger (static frontend + Vercel API + MongoDB Atlas)",
+  "scripts": {
+    "dev": "vercel dev",
+    "migrate": "node scripts/migrate.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.8.0"
+  }
+}

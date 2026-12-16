@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover, shrink-to-fit=no">
+    <title>LEDGERLY</title>
+
+    <!-- Main icon for web browsers and Android -->
+    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/Gautamgs21/Chaya-Pattu/bbb498f9caab538f9c16a3a2157896c66e0472ce/web-app-manifest-512x512.png">
+
+    <!-- Special icon for iPhone & iPad home screen -->
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/Gautamgs21/Chaya-Pattu/bbb498f9caab538f9c16a3a2157896c66e0472ce/apple-touch-icon.png">
+
+    <!-- Makes your app look like a real phone app when saved -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="LEDGERLY">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Aptos+Serif:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/transaction.css">
+    <link rel="stylesheet" href="css/settings.css">
+    <link rel="stylesheet" href="css/layout.css">
+</head>
+<body>
+<!-- Splash Screen -->
+<div id="splashScreen">
+    <img src="https://raw.githubusercontent.com/Gautamgs21/Chaya-Pattu/bbb498f9caab538f9c16a3a2157896c66e0472ce/web-app-manifest-512x512.png" alt="Chaya Patt Logo">
+    <div class="progress-container">
+        <div class="progress-bar"></div>
+    </div>
+    <p style="font-size: 14px; color: #475569; font-weight: 600;">Loading data...</p>
+</div>
+
+
+    <div id="app">
+        <!-- ===== HEADER ===== -->
+        <header class="app-header">
+            <h1><i class="fas fa-mug-hot"></i> LEDGERLY</h1>
+            <div class="header-actions">
+                <button id="refreshBtn" title="Refresh" aria-label="Refresh"><i class="fas fa-sync"></i></button>
+            </div>
+        </header>
+
+        <!-- Pages (pages/*.html) are injected here by js/loader.js -->
+
+        <!-- ===== BOTTOM NAV ===== -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-tab="dashboard" aria-label="Dashboard">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </button>
+            <button class="nav-btn" data-tab="transaction" aria-label="New Transaction">
+                <i class="fas fa-plus-circle"></i>
+                <span>New</span>
+            </button>
+            <button class="nav-btn" data-tab="history" aria-label="History">
+                <i class="fas fa-clock-rotate-left"></i>
+                <span>History</span>
+            </button>
+            <button class="nav-btn" data-tab="settings" aria-label="Settings">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </button>
+        </nav>
+
+        <!-- ===== TOAST CONTAINER ===== -->
+        <div class="toast-container" id="toastContainer"></div>
+    </div>
+
+        <!-- Modals (components/*.html) are injected here by js/loader.js -->
+    </div>
+
+    <script src="js/loader.js"></script>
+</body>
+</html>

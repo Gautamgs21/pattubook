@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEDGERLY - One-time setup</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#f1f5f9;margin:0;padding:24px;color:#0f172a}
+  main{max-width:460px;margin:0 auto;background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 20px #0001}
+  h1{font-size:20px;margin:0 0 4px} p{color:#475569;font-size:14px;line-height:1.5}
+  label{display:block;font-weight:600;font-size:13px;margin:16px 0 6px}
+  input[type=password],input[type=file]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px}
+  .row{display:flex;gap:8px;align-items:center;margin-top:16px;font-size:14px}
+  button{width:100%;margin-top:20px;padding:12px;border:0;border-radius:10px;background:#4f46e5;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.6} #out{margin-top:16px;padding:12px;border-radius:10px;font-size:14px;display:none}
+  .ok{background:#dcfce7;color:#166534}.err{background:#fee2e2;color:#991b1b}
+</style></head><body><main>
+  <h1>LEDGERLY - one-time data import</h1>
+  <p>Import the CSV files exported from your Google Sheet. PINs are hashed before they are saved.
+     When you are done, delete <b>SETUP_KEY</b> in Vercel to switch this page off.</p>
+  <label for="key">Setup key (the SETUP_KEY you set in Vercel)</label>
+  <input id="key" type="password" autocomplete="off">
+  <label for="m">Members.csv</label><input id="m" type="file" accept=".csv,text/csv">
+  <label for="t">Transactions.csv</label><input id="t" type="file" accept=".csv,text/csv">
+  <div class="row"><input id="wipe" type="checkbox"><label for="wipe" style="margin:0;font-weight:400">Replace existing data (deletes members and transactions first)</label></div>
+  <button id="go">Import</button>
+  <div id="out"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const readText = (f) => new Promise((ok, no) => { if (!f) return ok(''); const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsText(f); });
+$('go').onclick = async () => {
+  const out = $('out'), btn = $('go');
+  const show = (ok, msg) => { out.style.display = 'block'; out.className = ok ? 'ok' : 'err'; out.textContent = msg; };
+  if (!$('key').value) return show(false, 'Enter the setup key.');
+  if (!$('m').files[0]) return show(false, 'Choose Members.csv.');
+  btn.disabled = true; btn.textContent = 'Importing...';
+  try {
+    const res = await fetch('/api/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: $('key').value, membersCsv: await readText($('m').files[0]),
+        transactionsCsv: await readText($('t').files[0]), wipe: $('wipe').checked }) });
+    const d = await res.json().catch(() => ({}));
+    show(!!d.success, d.message || ('Failed (HTTP ' + res.status + ')'));
+  } catch (e) { show(false, 'Network error: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Import';
+};
+</script></body></html>
