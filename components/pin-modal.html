@@ -1,0 +1,25 @@
+<div id="pinModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.85); backdrop-filter:blur(8px); z-index:999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:var(--card-bg); width:100%; max-width:360px; padding:24px; border-radius:var(--radius); box-shadow:0 10px 30px rgba(0,0,0,0.2); text-align:center;">
+        <div style="width:50px; height:50px; background:var(--primary); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:20px;">
+            <i class="fas fa-lock"></i>
+        </div>
+        <h2 style="font-size:18px; margin-bottom:6px;">LOGIN</h2>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:18px;">Select your name and enter your PIN to login</p>
+
+        <div class="form-group" style="text-align:left;">
+            <label>Name</label>
+            <select class="form-control" id="loginNameSelect">
+                <option value="">Select your name...</option>
+            </select>
+        </div>
+
+        <div class="form-group" style="text-align:left; margin-bottom:20px;">
+            <label>PIN</label>
+            <input type="password" class="form-control" id="loginPinInput" placeholder="Enter PIN" maxlength="6" inputmode="numeric">
+        </div>
+
+        <button class="btn btn-primary" id="loginSubmitBtn">
+            <i class="fas fa-key"></i> Unlock &amp; Register
+        </button>
+    </div>
+</div>
