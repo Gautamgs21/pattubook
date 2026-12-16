@@ -9,6 +9,7 @@ function fetchDashboard() {
         populateMemberDropdowns();
         renderBulkTable();
         renderSettingsMembers();
+        if (typeof loadSettings === 'function' && currentUser) loadSettings();
         populateFilterDropdown(); // Also update filter dropdown
 
         const splash = document.getElementById('splashScreen');
