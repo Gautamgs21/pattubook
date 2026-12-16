@@ -6,7 +6,7 @@
 const ENDPOINTS = {
   getDashboardData:       ()  => ['GET',    '/api/dashboard'],
   getMembers:             ()  => ['GET',    '/api/members'],
-  addMember:              (name) => ['POST',   '/api/members', { name }],
+  addMember:              (data) => ['POST',   '/api/members', typeof data === 'string' ? { name: data } : data],
   deleteMember:           (name) => ['DELETE', '/api/members', { name }],
   updateMember:           (p) => ['PUT',    '/api/members', p],
   addTransaction:         (d) => ['POST',   '/api/transactions', d],
@@ -18,6 +18,8 @@ const ENDPOINTS = {
   verifyPin:              (p) => ['POST',   '/api/auth', { action: 'login', ...p }],
   logout:                 ()  => ['POST',   '/api/auth', { action: 'logout' }],
   getSession:             ()  => ['GET',    '/api/auth'],
+  getSettings:            ()  => ['GET',    '/api/settings'],
+  saveSettings:           (p) => ['PUT',    '/api/settings', p],
 };
 
 async function request(fn, params) {
