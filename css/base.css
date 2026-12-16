@@ -3,6 +3,7 @@
     --primary: #4F46E5;
     --primary-dark: #4338CA;
     --primary-light: #818CF8;
+    --primary-soft: #EEF2FF;
     --success: #22C55E;
     --danger: #EF4444;
     --warning: #F59E0B;
@@ -29,7 +30,7 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: var(--app-font, -apple-system), BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg);
     color: var(--text-primary);
     line-height: 1.5;
@@ -257,3 +258,23 @@ body {
 .tab-content::-webkit-scrollbar-track { background: transparent; }
 .tab-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
 
+
+
+/* User-selectable appearance */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0B1220;--card-bg:#111C2E;--text-primary:#E5EAF3;--text-secondary:#B6C2D3;
+  --text-muted:#8291A7;--border:#26364D;--shadow:0 2px 14px rgba(0,0,0,.24);
+}
+:root[data-theme="dark"] .settings-member-item{background:#0D1727}
+:root[data-theme="dark"] .segmented{background:#0D1727}
+:root[data-theme="dark"] .scheme-grid button{background:var(--card-bg)}
+:root[data-theme="dark"] #splashScreen{background:#0B1220}
+:root[data-scheme="ocean"]{--primary:#0284C7;--primary-dark:#0369A1;--primary-light:#38BDF8;--primary-soft:#E0F2FE}
+:root[data-scheme="emerald"]{--primary:#059669;--primary-dark:#047857;--primary-light:#34D399;--primary-soft:#D1FAE5}
+:root[data-scheme="rose"]{--primary:#E11D48;--primary-dark:#BE123C;--primary-light:#FB7185;--primary-soft:#FFE4E6}
+:root[data-scheme="amber"]{--primary:#D97706;--primary-dark:#B45309;--primary-light:#FBBF24;--primary-soft:#FEF3C7}
+:root[data-scheme="violet"]{--primary:#7C3AED;--primary-dark:#6D28D9;--primary-light:#A78BFA;--primary-soft:#EDE9FE}
+:root[data-scheme="slate"]{--primary:#475569;--primary-dark:#334155;--primary-light:#94A3B8;--primary-soft:#E2E8F0}
+:root[data-scheme="teal"]{--primary:#0D9488;--primary-dark:#0F766E;--primary-light:#2DD4BF;--primary-soft:#CCFBF1}
+body,.app-header h1,.tab-content,.btn,.form-control,.bottom-nav{font-family:var(--app-font, -apple-system),BlinkMacSystemFont,'Segoe UI',sans-serif}
