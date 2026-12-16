@@ -1,0 +1,208 @@
+/* ===== Dashboard ===== */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.stat-item {
+    background: var(--card-bg);
+    border-radius: var(--radius-sm);
+    padding: 14px 10px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+}
+.stat-item .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+.stat-item .stat-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+}
+.stat-item .stat-value.positive { color: var(--success); }
+.stat-item .stat-value.negative { color: var(--danger); }
+.stat-item .stat-value.neutral { color: var(--text-secondary); }
+
+.member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.member-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--card-bg);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+}
+.member-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.member-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+.member-name {
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.member-balance {
+    font-weight: 700;
+    font-size: 16px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+.member-balance.positive { color: var(--success); }
+.member-balance.negative { color: var(--danger); }
+.member-balance.neutral { color: var(--text-muted); }
+.member-balance .currency { font-size: 12px; font-weight: 500; opacity: 0.6; margin-right: 1px; }
+.member-status {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+/* Low credit styles */
+.member-balance.warning { 
+    color: var(--warning); 
+}
+.member-status.low-credit { 
+    background: #FFEDD5; 
+    color: #EA580C; 
+    animation: blinkAlert 1s infinite alternate; 
+}
+
+@keyframes blinkAlert {
+    0% { opacity: 1; }
+    100% { opacity: 0.25; }
+}
+
+.member-status.credit { background: #DCFCE7; color: #15803D; }
+.member-status.debt { background: #FEE2E2; color: #DC2626; }
+.member-status.settled { background: var(--border); color: var(--text-muted); }
+
+.category-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.category-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+}
+.category-row .cat-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: #fff;
+    flex-shrink: 0;
+}
+.category-row .cat-name {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.category-row .cat-amount {
+    font-weight: 600;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+.category-row .cat-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    min-width: 40px;
+}
+.category-row .cat-bar .fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--primary);
+    transition: width 0.6s ease;
+}
+
+/* ===== Monthly Spending Chart ===== */
+.chart-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 130px;
+    padding-top: 20px;
+    gap: 6px;
+}
+.bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+}
+.bar-val {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+.bar-fill-wrap {
+    width: 100%;
+    max-width: 28px;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    background: var(--bg);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.bar-fill {
+    width: 100%;
+    background: var(--primary);
+    border-radius: 6px;
+    transition: height 0.4s ease;
+}
+.bar-lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-weight: 500;
+}
+
