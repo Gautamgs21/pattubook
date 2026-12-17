@@ -1,6 +1,6 @@
 const { getDb } = require('../lib/db');
 const { route, unauthorized } = require('../lib/http');
-const { lastMonths } = require('../lib/util');
+const { lastMonths, todayStr } = require('../lib/util');
 const { normCategory } = require('../lib/categories');
 const A = require('../lib/auth');
 
@@ -12,10 +12,19 @@ module.exports = route({
     const monthsList = lastMonths(6);
 
     const [memberDocs, byPersonType, grouped] = await Promise.all([
-      db.collection('members').find({}, { projection: { name: 1 } }).sort({ createdAt: 1, _id: 1 }).toArray(),
+      db.collection('members').find({}, { projection: { name: 1, dob: 1 } }).sort({ createdAt: 1, _id: 1 }).toArray(),
       tx.aggregate([{ $group: { _id: { person: '$person', type: '$type' }, total: { $sum: '$amount' } } }]).toArray(),
       tx.aggregate([{ $group: { _id: { person: '$person', type: '$type', category: '$category', month: { $substrBytes: ['$date', 0, 7] } }, total: { $sum: '$amount' } } }]).toArray(),
     ]);
+
+    // Birthday check in app time zone; only a yes/no leaves the server
+    const today = todayStr(), y = +today.slice(0, 4);
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const isBirthday = (dob = '') => {
+      const md = dob.slice(5);
+      return md === today.slice(5) || (!leap && md === '02-29' && today.slice(5) === '02-28');
+    };
+    const birthdays = new Set(memberDocs.filter((m) => isBirthday(m.dob)).map((m) => m.name));
 
     const names = memberDocs.map((m) => m.name);
     const isMember = new Set(names);
@@ -35,7 +44,7 @@ module.exports = route({
       .filter((r) => isMember.has(r.person) && (r.type === 'Debit' || r.category === 'Top Up'));
 
     res.json({
-      members: names.map((name) => ({ name, balance: balances[name] })),
+      members: names.map((name) => ({ name, balance: balances[name], birthday: birthdays.has(name) })),
       rows,
       summary: { totalDebit, totalCredit, netBalance: totalCredit - totalDebit },
       monthsList,

@@ -11,12 +11,12 @@ module.exports = route({
       db.collection('app_settings').findOne({ _id: 'global' }),
     ]);
     const isAdmin = me.privilege === 'admin';
-    const members = await db.collection('members').find(isAdmin ? {} : { _id: me._id }, { projection: { name:1, email:1, phone:1, privilege:1 } }).sort({ createdAt:1, _id:1 }).toArray()
+    const members = await db.collection('members').find(isAdmin ? {} : { _id: me._id }, { projection: { name:1, dob:1, email:1, phone:1, privilege:1 } }).sort({ createdAt:1, _id:1 }).toArray()
     res.json({
       success: true,
       preferences: member?.preferences || { theme:'light', scheme:'indigo' },
       fontFamily: config?.fontFamily || 'Aptos Serif',
-      members: members.map(m => ({ id:String(m._id), name:m.name, email:m.email || '', phone:m.phone || '', privilege:m.privilege || 'user' })),
+      members: members.map(m => ({ id:String(m._id), name:m.name, dob:m.dob || '', email:m.email || '', phone:m.phone || '', privilege:m.privilege || 'user' })),
     });
   },
   async PUT(req, res) {

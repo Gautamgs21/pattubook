@@ -60,6 +60,9 @@ module.exports = route({
     if (!newName) return res.json({ success: false, message: 'Name cannot be empty.' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.json({ success: false, message: 'Enter a valid email address.' });
     const set = { name: newName, nameLower: newName.toLowerCase(), email, phone };
+    const dob = str(req.body.dob, 10);
+    if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return res.json({ success: false, message: 'Enter a valid date of birth.' });
+    set.dob = dob;
     if (await members.findOne({ nameLower: set.nameLower, _id: { $ne: target._id } }))
       return res.json({ success: false, message: `"${newName}" already exists.` });
     await members.updateOne({ _id: target._id }, { $set: set });
