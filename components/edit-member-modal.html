@@ -1,39 +1,12 @@
-<div id="editMemberModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.85); backdrop-filter:blur(8px); z-index:999; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:var(--card-bg); width:100%; max-width:420px; max-height:90vh; overflow-y:auto; padding:24px; border-radius:var(--radius); box-shadow:0 10px 30px rgba(0,0,0,0.2); text-align:center;">
-        <div style="width:50px; height:50px; background:var(--primary); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:20px;">
-            <i class="fas fa-user-edit"></i>
-        </div>
-        <h2 style="font-size:18px; margin-bottom:16px;">Edit Member</h2>
-
-        <input type="hidden" id="editOldNameInput">
-
-        <div class="form-group" style="text-align:left;">
-            <label>Name</label>
-            <input type="text" class="form-control" id="editNameInput" placeholder="Enter name">
-        </div>
-
-        <div class="form-group" style="text-align:left;">
-            <label>Email address</label>
-            <input type="email" class="form-control" id="editEmailInput" placeholder="name@example.com">
-        </div>
-        <div class="form-group" style="text-align:left;">
-            <label>Phone number</label>
-            <input type="tel" class="form-control" id="editPhoneInput" placeholder="Phone number" maxlength="20">
-        </div>
-
-        <div class="form-group" style="text-align:left;">
-            <label>Current PIN <span style="color:var(--danger);">*</span></label>
-            <input type="password" class="form-control" id="editCurrentPinInput" placeholder="Enter current PIN" maxlength="8" inputmode="numeric">
-        </div>
-
-        <div class="form-group" style="text-align:left; margin-bottom:20px;">
-            <label>New PIN <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
-            <input type="password" class="form-control" id="editPinInput" placeholder="Leave blank to keep current PIN" maxlength="8" inputmode="numeric">
-        </div>
-
-        <div style="display:flex; gap:10px;">
-            <button class="btn btn-outline" id="cancelEditMemberBtn">Cancel</button>
-            <button class="btn btn-primary" id="saveEditMemberBtn">Save Changes</button>
-        </div>
-    </div>
-</div>
+<div id="editMemberModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:999;align-items:center;justify-content:center;padding:20px;"><div style="background:var(--card-bg);width:100%;max-width:420px;max-height:90vh;overflow-y:auto;padding:20px;border-radius:var(--radius);">
+<input type="hidden" id="editOldNameInput">
+<div class="settings-panel" style="margin-bottom:12px"><h3 style="font-size:14px;margin-bottom:10px">Member details</h3>
+<div class="form-group"><label>Name</label><input type="text" class="form-control" id="editNameInput" ></div>
+<div class="form-group"><label>Email address</label><input type="email" class="form-control" id="editEmailInput" ></div>
+<div class="form-group"><label>Phone number</label><input type="tel" class="form-control" id="editPhoneInput" maxlength="20"></div>
+<button class="btn btn-primary" id="saveEditMemberBtn">Save details</button></div>
+<div class="settings-panel" style="margin-bottom:12px"><h3 style="font-size:14px;margin-bottom:10px">Password (PIN)</h3>
+<div class="form-group" id="currentPinGroup"><label>Current PIN</label><input type="password" class="form-control" id="editCurrentPinInput" maxlength="8" inputmode="numeric"></div>
+<div class="form-group"><label>New PIN</label><input type="password" class="form-control" id="editPinInput" maxlength="8" inputmode="numeric"></div>
+<button class="btn btn-primary" id="savePinBtn">Update PIN</button></div>
+<button class="btn btn-outline" id="cancelEditMemberBtn">Close</button></div></div>
