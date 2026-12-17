@@ -3,7 +3,7 @@
 // ============================================================
 (async function boot() {
   const PAGES = ['dashboard', 'transaction', 'history', 'settings'];
-  const MODALS = ['edit-member-modal', 'pin-modal'];
+  const MODALS = ['edit-member-modal', 'edit-tx-modal', 'pin-modal'];
   const SCRIPTS = [
     'js/state.js', 'js/dom.js', 'js/utils.js', 'js/api.js', 'js/router.js', 'js/auth.js',
     'js/pages/dashboard.js', 'js/pages/transaction.js', 'js/pages/history.js', 'js/pages/settings.js',

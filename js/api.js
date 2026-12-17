@@ -13,6 +13,7 @@ const ENDPOINTS = {
   addBulkTransactions:    (p) => ['POST',   '/api/transactions', p],
   getTransactionHistory:  (f = {}) => ['GET', '/api/transactions?' + new URLSearchParams(
                                 Object.entries(f).filter(([, v]) => v)).toString()],
+  updateTransaction:      (d) => ['PUT',    '/api/transactions', d],
   deleteTransaction:      (id)  => ['DELETE', '/api/transactions', { ids: [id] }],
   deleteBulkTransactions: (ids) => ['DELETE', '/api/transactions', { ids }],
   verifyPin:              (p) => ['POST',   '/api/auth', { action: 'login', ...p }],

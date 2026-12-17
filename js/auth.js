@@ -1,13 +1,38 @@
 // ============================================================
 //  AUTH  (server session in an httpOnly cookie; expires at midnight IST)
 // ============================================================
+let splashShownAt = 0;   // 0 = page load
+const splashEl = document.getElementById('splashScreen');
+function showSplash() { splashShownAt = performance.now(); splashEl.style.display = 'flex'; }
+async function hideSplash() {
+  await new Promise(r => setTimeout(r, Math.max(0, 3000 - (performance.now() - splashShownAt))));
+  splashEl.style.display = 'none';
+}
+
+async function startSession(greeting) {
+  try {
+    const [settings, data] = await Promise.all([request('getSettings'), request('getDashboardData')]);
+    if (!settings.success || !data.members) throw new Error('Load failed');
+    applyDashboard(data);
+    applySettings(settings);
+    const font = getComputedStyle(document.documentElement).getPropertyValue('--app-font');
+    await Promise.race([document.fonts.load(`16px ${font}`).then(() => document.fonts.ready), new Promise(r => setTimeout(r, 5000))]).catch(() => {});
+    await hideSplash();
+    showToast(greeting(), 'success', 1500);
+  } catch (err) {
+    console.error(err);
+    if (!currentUser) return hideSplash();   // session expired: login is already open behind the splash
+    splashEl.querySelector('p').textContent = 'Could not load. Tap to retry.';
+    splashEl.onclick = () => location.reload();
+  }
+}
+
 function initDeviceAuth() {
   callServer('getSession', null, (res) => {
     if (res && res.authenticated) {
       currentUser = res.user;
       document.getElementById('pinModal').style.display = 'none';
-      showToast(`Welcome back, ${currentUser.name}!`, 'info', 1500);
-      fetchDashboard();            // hides the splash when data arrives
+      startSession(() => `Welcome back, ${currentUser.name}!`);
     } else {
       showLogin();
     }
@@ -18,9 +43,8 @@ function initDeviceAuth() {
 function showLogin() {
   currentUser = null;
   fetchMembersOnly();
-  const splash = document.getElementById('splashScreen');
-  if (splash) splash.style.display = 'none';
   showPinModal();
+  hideSplash();
 }
 
 function showPinModal() {
@@ -44,8 +68,8 @@ document.getElementById('loginSubmitBtn').addEventListener('click', () => {
       currentUser = res.user;
       document.getElementById('pinModal').style.display = 'none';
       document.getElementById('loginPinInput').value = '';
-      showToast(`Welcome, ${currentUser.name}!`, 'success');
-      fetchDashboard();
+      showSplash();
+      startSession(() => `Welcome, ${currentUser.name}!`);
     } else {
       showToast((res && res.message) || 'Login failed.', 'error');
     }
