@@ -1,6 +1,7 @@
 const { getDb } = require('../lib/db');
 const { route, unauthorized } = require('../lib/http');
 const { lastMonths } = require('../lib/util');
+const { normCategory } = require('../lib/categories');
 const A = require('../lib/auth');
 
 module.exports = route({
@@ -10,13 +11,10 @@ module.exports = route({
     const tx = db.collection('transactions');
     const monthsList = lastMonths(6);
 
-    const [memberDocs, byPersonType, byCategory, byMonth] = await Promise.all([
+    const [memberDocs, byPersonType, grouped] = await Promise.all([
       db.collection('members').find({}, { projection: { name: 1 } }).sort({ createdAt: 1, _id: 1 }).toArray(),
       tx.aggregate([{ $group: { _id: { person: '$person', type: '$type' }, total: { $sum: '$amount' } } }]).toArray(),
-      tx.aggregate([{ $match: { type: 'Debit' } },
-                    { $group: { _id: { person: '$person', category: '$category' }, total: { $sum: '$amount' } } }]).toArray(),
-      tx.aggregate([{ $match: { type: 'Debit', date: { $gte: monthsList[0].key + '-01' } } },
-                    { $group: { _id: { person: '$person', month: { $substrBytes: ['$date', 0, 7] } }, total: { $sum: '$amount' } } }]).toArray(),
+      tx.aggregate([{ $group: { _id: { person: '$person', type: '$type', category: '$category', month: { $substrBytes: ['$date', 0, 7] } }, total: { $sum: '$amount' } } }]).toArray(),
     ]);
 
     const names = memberDocs.map((m) => m.name);
@@ -31,26 +29,16 @@ module.exports = route({
     let totalDebit = 0, totalCredit = 0;
     for (const n of names) { const b = balances[n]; if (b < 0) totalDebit += -b; else if (b > 0) totalCredit += b; }
 
-    // Spending by category (debits by current members)
-    const cat = {};
-    for (const r of byCategory) if (isMember.has(r._id.person)) cat[r._id.category || 'General'] = (cat[r._id.category || 'General'] || 0) + r.total;
-    const categories = Object.entries(cat).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
-
-    // Monthly debit spending: ALL + per member
-    const data = { ALL: {} };
-    names.forEach((n) => (data[n] = {}));
-    monthsList.forEach(({ key }) => { data.ALL[key] = 0; names.forEach((n) => (data[n][key] = 0)); });
-    for (const r of byMonth) {
-      if (!(r._id.month in data.ALL)) continue;
-      data.ALL[r._id.month] += r.total;
-      if (data[r._id.person]) data[r._id.person][r._id.month] += r.total;
-    }
+    // Spending = debits. "Top Up" also includes credits (money added). Current members only.
+    const rows = grouped.map((r) => ({ person: r._id.person, month: r._id.month, type: r._id.type,
+      category: normCategory(r._id.category).category, amount: r.total }))
+      .filter((r) => isMember.has(r.person) && (r.type === 'Debit' || r.category === 'Top Up'));
 
     res.json({
       members: names.map((name) => ({ name, balance: balances[name] })),
-      categories,
+      rows,
       summary: { totalDebit, totalCredit, netBalance: totalCredit - totalDebit },
-      monthly: { monthsList, data },
+      monthsList,
     });
   },
 });

@@ -31,15 +31,11 @@ module.exports = route({
     res.json({ success: true, message: `"${name}" added! Use Edit to set their PIN so they can log in.` });
   },
 
-  // Self or admin: rename and/or change PIN. currentPin = the LOGGED-IN user's PIN.
+  // Self or admin. Two separate actions: { newPin } changes the PIN, otherwise details are saved.
+  // A PIN is only asked for when you change your own PIN.
   async PUT(req, res) {
     const me = await A.getSessionUser(req); if (!me) return unauthorized(res);
-    const oldName = str(req.body.oldName, 60), newName = str(req.body.newName, 60);
-    const currentPin = str(req.body.currentPin, 20), newPin = str(req.body.newPin, 20);
-    if (!newName) return res.json({ success: false, message: 'Name cannot be empty.' });
-    if (!currentPin) return res.json({ success: false, message: 'Current PIN is required.' });
-    if (newPin && !A.validPin(newPin)) return res.json({ success: false, message: 'New PIN must be 4-8 digits.' });
-
+    const oldName = str(req.body.oldName, 60);
     const db = await getDb();
     const members = db.collection('members');
     const target = await members.findOne({ nameLower: oldName.toLowerCase() });
@@ -47,22 +43,29 @@ module.exports = route({
     const isSelf = String(target._id) === String(me._id);
     if (!isSelf && me.privilege !== 'admin') return res.json({ success: false, message: 'Only Admin users can edit other members.' });
 
-    const pinCheck = await A.checkPin(me, currentPin);
-    if (!pinCheck.ok) return res.json({ success: false, message: pinCheck.message.replace('Incorrect PIN.', 'Current PIN is incorrect.') });
+    if (req.body.newPin !== undefined) {
+      const newPin = str(req.body.newPin, 20);
+      if (!A.validPin(newPin)) return res.json({ success: false, message: 'New PIN must be 4-8 digits.' });
+      if (isSelf) {
+        const check = await A.checkPin(me, str(req.body.currentPin, 20));
+        if (!check.ok) return res.json({ success: false, message: check.message });
+      }
+      await members.updateOne({ _id: target._id }, { $set: { pinHash: await A.hashPin(newPin), failedAttempts: 0 }, $unset: { lockUntil: '' } });
+      return res.json({ success: true, message: 'PIN updated.' });
+    }
 
+    const newName = str(req.body.newName, 60);
     const email = str(req.body.email, 160).toLowerCase();
     const phone = str(req.body.phone, 20);
+    if (!newName) return res.json({ success: false, message: 'Name cannot be empty.' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.json({ success: false, message: 'Enter a valid email address.' });
     const set = { name: newName, nameLower: newName.toLowerCase(), email, phone };
-    if (newName.toLowerCase() !== target.nameLower) {
-      const clash = await members.findOne({ nameLower: set.nameLower, _id: { $ne: target._id } });
-      if (clash) return res.json({ success: false, message: `"${newName}" already exists.` });
-    }
-    if (newPin) set.pinHash = await A.hashPin(newPin);
+    if (await members.findOne({ nameLower: set.nameLower, _id: { $ne: target._id } }))
+      return res.json({ success: false, message: `"${newName}" already exists.` });
     await members.updateOne({ _id: target._id }, { $set: set });
     if (target.name !== newName)
       await db.collection('transactions').updateMany({ person: target.name }, { $set: { person: newName } });
-    res.json({ success: true, message: 'Member details updated successfully!' });
+    res.json({ success: true, message: 'Member details updated.' });
   },
 
   // Self or admin: remove a member (their transactions are kept)
