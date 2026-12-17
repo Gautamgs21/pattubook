@@ -1,19 +1,19 @@
 // ============================================================
 //  FETCH DATA
 // ============================================================
+function applyDashboard(data) {
+    dashboardData = data;
+    members = data.members.map(m => m.name);
+    renderDashboard(data);
+    populateMemberDropdowns();
+    renderBulkTable();
+    renderSplitMembers();
+    populateFilterDropdown();
+}
 function fetchDashboard() {
     callServer('getDashboardData', null, (data) => {
-        dashboardData = data;
-        members = data.members.map(m => m.name);
-        renderDashboard(data);
-        populateMemberDropdowns();
-        renderBulkTable();
-        renderSettingsMembers();
-        if (typeof loadSettings === 'function' && currentUser) loadSettings();
-        populateFilterDropdown(); // Also update filter dropdown
-
-        const splash = document.getElementById('splashScreen');
-        if (splash) splash.style.display = 'none';
+        applyDashboard(data);
+        if (currentUser) loadSettings();
     });
 }
 
@@ -79,79 +79,72 @@ function renderDashboard(data) {
         memberListContainer.innerHTML = html;
     }
 
-    if (data.categories.length === 0) {
-        categoryContainer.innerHTML = `<div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions yet.</p></div>`;
-    } else {
-        const total = data.categories.reduce((s, c) => s + c.amount, 0);
-        let html = '<div class="category-list">';
-        data.categories.forEach(c => {
-            const pct = total > 0 ? (c.amount / total * 100) : 0;
-            const icon = CATEGORY_ICONS[c.category] || 'fa-tag';
-            const color = CATEGORY_COLORS[c.category] || '#6B7280';
-            html += `
-                <div class="category-row">
-                    <div class="cat-icon" style="background:${color}"><i class="fas ${icon}"></i></div>
-                    <span class="cat-name">${escapeHtml(c.category)}</span>
-                    <span class="cat-amount">₹${c.amount.toFixed(0)}</span>
-                    <div class="cat-bar"><div class="fill" style="width:${pct}%;background:${color}"></div></div>
-                </div>
-            `;
-        });
-        html += '</div>';
-        categoryContainer.innerHTML = html;
-    }
-    populateMonthlyMemberDropdown();
+    fillSelect('monthlyMemberSelect', [['ALL','All members'], ...members.map(m => [m, m])]);
+    fillSelect('categoryMemberSelect', [['ALL','All members'], ...members.map(m => [m, m])]);
+    fillSelect('monthlyCategorySelect', [['ALL','All categories'], ...CATEGORIES.map(c => [c, c])]);
+    const months = [...new Set(data.rows.map(r => r.month))].sort().reverse();
+    fillSelect('categoryMonthSelect', [['ALL','All months'], ...months.map(k => [k,
+        new Date(k + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })])]);
+    renderCategories();
     renderMonthlyChart();
 }
 
-function populateMonthlyMemberDropdown() {
-    const select = document.getElementById('monthlyMemberSelect');
-    if (!select) return;
-    const currentVal = select.value;
-    let html = '<option value="ALL">ALL</option>';
-    members.forEach(m => {
-        html += `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`;
-    });
-    select.innerHTML = html;
-    if (currentVal && (currentVal === 'ALL' || members.includes(currentVal))) {
-        select.value = currentVal;
-    }
+function fillSelect(id, options) {
+    const el = document.getElementById(id);
+    const current = el.value;
+    el.innerHTML = options.map(([v, t]) => `<option value="${escapeHtml(v)}">${escapeHtml(t)}</option>`).join('');
+    if (options.some(([v]) => v === current)) el.value = current;
+}
+
+// Rows matching the chosen member / month / category ('ALL' matches everything)
+function filterRows(person, month, category) {
+    return dashboardData.rows.filter(r => (person === 'ALL' || r.person === person) &&
+        (month === 'ALL' || r.month === month) && (category === 'ALL' || r.category === category));
+}
+const sumRows = (rows) => rows.reduce((s, r) => s + r.amount, 0);
+
+function renderCategories() {
+    if (!dashboardData) return;
+    const rows = filterRows($('#categoryMemberSelect').value, $('#categoryMonthSelect').value, 'ALL');
+    const totals = CATEGORIES.map(c => ({ c, amount: sumRows(rows.filter(r => r.category === c)) }));
+    const spent = totals.filter(t => t.c !== 'Top Up').reduce((s, t) => s + t.amount, 0);
+    categoryContainer.innerHTML = '<div class="category-list">' + totals.map(({ c, amount }) => {
+        const pct = c !== 'Top Up' && spent > 0 ? amount / spent * 100 : 0;
+        return `<div class="category-row">
+            <div class="cat-icon" style="background:${CATEGORY_COLORS[c]}"><i class="fas ${CATEGORY_ICONS[c]}"></i></div>
+            <span class="cat-name">${c}${c === 'Top Up' ? ' <small>(added)</small>' : ''}</span>
+            <span class="cat-amount">₹${amount.toFixed(0)}</span>
+            <div class="cat-bar"><div class="fill" style="width:${pct}%;background:${CATEGORY_COLORS[c]}"></div></div>
+        </div>`;
+    }).join('') + '</div>';
 }
 
 function renderMonthlyChart() {
-    const container = document.getElementById('monthlyChartContainer');
-    const select = document.getElementById('monthlyMemberSelect');
-    if (!container || !dashboardData || !dashboardData.monthly) return;
-
-    const selectedMember = select ? select.value : 'ALL';
-    const monthsList = dashboardData.monthly.monthsList;
-    const memberData = dashboardData.monthly.data[selectedMember] || {};
-
-    let maxVal = 0;
-    monthsList.forEach(m => {
-        const val = memberData[m.key] || 0;
-        if (val > maxVal) maxVal = val;
-    });
-
-    let html = '<div class="chart-bars">';
-    monthsList.forEach(m => {
-        const val = memberData[m.key] || 0;
-        const pct = maxVal > 0 ? (val / maxVal * 100) : 0;
-        html += `
-            <div class="bar-col">
-                <span class="bar-val">₹${val.toFixed(0)}</span>
-                <div class="bar-fill-wrap">
-                    <div class="bar-fill" style="height:${pct}%;"></div>
-                </div>
-                <span class="bar-lbl">${m.label}</span>
-            </div>
-        `;
-    });
-    html += '</div>';
-    container.innerHTML = html;
+    if (!dashboardData) return;
+    const person = $('#monthlyMemberSelect').value, category = $('#monthlyCategorySelect').value;
+    // "All categories" means spending, so money added (Top Up) is left out
+    const points = dashboardData.monthsList.map(m => ({ label: m.label, val: sumRows(filterRows(person, m.key, category)
+        .filter(r => category !== 'ALL' || r.category !== 'Top Up')) }));
+    const max = Math.max(...points.map(p => p.val), 0) || 1;
+    const box = $('#monthlyChartContainer');
+    if (document.documentElement.dataset.chart === 'line') {
+        const step = 320 / points.length;
+        const xy = points.map((p, i) => ({ ...p, x: step * (i + 0.5), y: 130 - p.val / max * 105 }));
+        box.innerHTML = `<svg viewBox="0 0 320 155" style="width:100%" role="img" aria-label="Monthly spending line graph">
+            <polyline fill="none" style="stroke:var(--primary)" stroke-width="2.5" points="${xy.map(p => `${p.x},${p.y}`).join(' ')}"/>
+            ${xy.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.5" style="fill:var(--primary)"/>
+            <text x="${p.x}" y="${p.y - 9}" text-anchor="middle" font-size="10" style="fill:var(--text-secondary)">₹${p.val.toFixed(0)}</text>
+            <text x="${p.x}" y="150" text-anchor="middle" font-size="10" style="fill:var(--text-muted)">${p.label}</text>`).join('')}</svg>`;
+        return;
+    }
+    box.innerHTML = '<div class="chart-bars">' + points.map(p => `<div class="bar-col">
+        <span class="bar-val">₹${p.val.toFixed(0)}</span>
+        <div class="bar-fill-wrap"><div class="bar-fill" style="height:${p.val / max * 100}%;"></div></div>
+        <span class="bar-lbl">${p.label}</span></div>`).join('') + '</div>';
 }
 
-document.getElementById('monthlyMemberSelect').addEventListener('change', renderMonthlyChart);
+['monthlyMemberSelect','monthlyCategorySelect'].forEach(id => document.getElementById(id).addEventListener('change', renderMonthlyChart));
+['categoryMemberSelect','categoryMonthSelect'].forEach(id => document.getElementById(id).addEventListener('change', renderCategories));
 
 
 // ============================================================

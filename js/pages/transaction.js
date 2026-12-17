@@ -58,14 +58,8 @@ function renderBulkTable() {
                 </td>
                 <td><input type="number" class="form-control amount-input bulk-amount" placeholder="0" min="0.01" step="0.01"></td>
                 <td>
-                    <select class="form-control cat-select bulk-cat">
-                        <option value="Tea">☕ Tea</option>
-                        <option value="Snacks">🍿 Snacks</option>
-                        <option value="Travel">🚌 Travel</option>
-                        <option value="Food">🍽️ Food</option>
-                        <option value="Top Up">💰 Top Up</option>
-                        <option value="Others">📌 Others</option>
-                    </select>
+                    <select class="form-control cat-select bulk-cat">${categoryOptions('Tea')}</select>
+                    <input type="text" class="form-control bulk-other" placeholder="Type category" maxlength="30" style="display:none">
                 </td>
             </tr>
         `;
@@ -73,6 +67,9 @@ function renderBulkTable() {
     bulkTableBody.innerHTML = html;
 
     updateSelectAllState();
+    document.querySelectorAll('.bulk-cat').forEach(sel => sel.onchange = () => {
+        sel.parentElement.querySelector('.bulk-other').style.display = sel.value === 'Other' ? '' : 'none';
+    });
 
     selectAllBulk.onchange = function() {
         const checked = this.checked;
@@ -127,6 +124,12 @@ function submitBulk() {
                 const type = typeEl ? typeEl.value : 'Debit';
                 const amount = parseFloat(amountEl ? amountEl.value : 0);
                 const category = catEl ? catEl.value : 'Tea';
+                const subCategory = category === 'Other' ? row.querySelector('.bulk-other').value.trim() : '';
+                if (category === 'Other' && !subCategory && amount > 0) {
+                    hasError = true;
+                    row.querySelector('.bulk-other').style.borderColor = 'var(--danger)';
+                    return;
+                }
 
                 if (!person || isNaN(amount) || amount <= 0) {
                     hasError = true;
@@ -140,6 +143,7 @@ function submitBulk() {
                     type: type,
                     amount: amount,
                     category: category,
+                    subCategory,
                     notes: commonNotes,
                     date: bulkDate.value || getTodayStr()
                 });
@@ -150,7 +154,7 @@ function submitBulk() {
                 return;
             }
             if (hasError) {
-                showToast('Some rows have invalid amounts. Please fix them.', 'error');
+                showToast('Some rows are missing an amount or category name.', 'error');
                 return;
             }
 
@@ -209,7 +213,7 @@ function setType(type) {
 
 function handleCategoryChange() {
     const val = txCategory.value;
-    if (val === 'Others') {
+    if (val === 'Other') {
         otherCategoryWrapper.classList.add('show');
         txOtherCategory.setAttribute('required', 'required');
     } else {
@@ -233,10 +237,9 @@ function submitSingleTransaction() {
     if (!data.person) { showToast('Please select a person.', 'error'); return; }
     if (data.type === 'Debit') {
         let cat = txCategory.value;
-        if (cat === 'Others') {
-            const custom = txOtherCategory.value.trim();
-            if (!custom) { showToast('Please enter a custom category name.', 'error'); return; }
-            cat = custom;
+        if (cat === 'Other') {
+            data.subCategory = txOtherCategory.value.trim();
+            if (!data.subCategory) { showToast('Please type the category.', 'error'); return; }
         }
         data.category = cat;
     } else {
@@ -256,6 +259,7 @@ function submitSingleTransaction() {
             if (result.success) {
                 showToast(result.message, 'success');
                 txForm.reset();
+                handleCategoryChange();
                 txDate.value = getTodayStr();
                 setType('Debit');
                 fetchDashboard();
@@ -279,12 +283,11 @@ function submitSingleTransaction() {
 // ============================================================
 subTabBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-        subTabBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
+        subTabBtns.forEach(b => b.classList.toggle('active', b === btn));
         const view = btn.dataset.view;
-        bulkView.classList.toggle('active', view === 'bulk');
-        singleView.classList.toggle('active', view === 'single');
+        $$('.sub-view').forEach(v => v.classList.toggle('active', v.id === view + '-entry'));
         if (view === 'bulk') renderBulkTable();
+        if (view === 'split') renderSplitMembers();
     });
 });
 
@@ -299,3 +302,52 @@ txForm.addEventListener('submit', (e) => {
 
 submitBulkBtn.addEventListener('click', submitBulk);
 
+
+// ============================================================
+//  SPLIT EQUAL: one total divided between the selected members
+// ============================================================
+txCategory.innerHTML = categoryOptions('Tea');
+$('#splitCategory').innerHTML = categoryOptions('Tea');
+$('#splitDate').value = getTodayStr();
+
+function renderSplitMembers() {
+    const box = $('#splitMembers');
+    const unchecked = new Set([...box.querySelectorAll('input:not(:checked)')].map(i => i.value));
+    box.innerHTML = members.map(m => `<label><input type="checkbox" value="${escapeHtml(m)}"${unchecked.has(m) ? '' : ' checked'}> ${escapeHtml(m)}</label>`).join('');
+    updateSplitPreview();
+}
+// Works in paise so the shares always add up exactly to the total
+function splitShares() {
+    const names = [...document.querySelectorAll('#splitMembers input:checked')].map(i => i.value);
+    const paise = Math.round((parseFloat($('#splitAmount').value) || 0) * 100);
+    if (!names.length || paise < names.length) return [];
+    const base = Math.floor(paise / names.length), extra = paise % names.length;
+    return names.map((person, i) => ({ person, amount: (base + (i < extra ? 1 : 0)) / 100 }));
+}
+function updateSplitPreview() {
+    const s = splitShares();
+    $('#splitPreview').textContent = !s.length ? 'Enter an amount and select members.'
+        : s[0].amount === s[s.length - 1].amount ? `${s.length} members × ₹${s[0].amount.toFixed(2)}`
+        : `${s.length} members: ₹${s[s.length - 1].amount.toFixed(2)} to ₹${s[0].amount.toFixed(2)} each (paise adjusted)`;
+}
+$('#splitAmount').addEventListener('input', updateSplitPreview);
+$('#splitMembers').addEventListener('change', updateSplitPreview);
+$('#splitCategory').addEventListener('change', e => $('#splitOther').style.display = e.target.value === 'Other' ? '' : 'none');
+$('#splitSubmitBtn').addEventListener('click', () => {
+    const shares = splitShares(), category = $('#splitCategory').value;
+    const subCategory = category === 'Other' ? $('#splitOther').value.trim() : '';
+    if (!shares.length) return showToast('Enter an amount and select members.', 'error');
+    if (category === 'Other' && !subCategory) return showToast('Please type the category.', 'error');
+    const btn = $('#splitSubmitBtn');
+    btn.disabled = true;
+    const common = { type: $('#splitType').value, category, subCategory, notes: $('#splitNotes').value.trim(), date: $('#splitDate').value || getTodayStr() };
+    callServer('addBulkTransactions', { transactions: shares.map(s => ({ ...common, ...s })) }, (result) => {
+        btn.disabled = false;
+        if (!result.success) return showToast(result.message || 'Failed to add transactions.', 'error');
+        showToast(result.message, 'success');
+        $('#splitAmount').value = $('#splitNotes').value = '';
+        updateSplitPreview();
+        fetchDashboard();
+        fetchHistory();
+    }, () => { btn.disabled = false; });
+});

@@ -17,8 +17,11 @@ let settingsMembers = [];
 
 function applyAppearance(prefs = {}) {
   const root = document.documentElement;
+  root.dataset.chart = prefs.chartType || root.dataset.chart || 'bar';
+  document.querySelectorAll('[data-chart-choice]').forEach(b => b.classList.toggle('active', b.dataset.chartChoice === root.dataset.chart));
   root.dataset.theme = prefs.theme === 'dark' ? 'dark' : 'light';
   root.dataset.scheme = prefs.scheme || 'indigo';
+  try { localStorage.setItem('ledgerlyLook', JSON.stringify({ theme: root.dataset.theme, scheme: root.dataset.scheme })); } catch (_) {}
   document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('active', b.dataset.theme === root.dataset.theme));
   document.querySelectorAll('#schemeChoices [data-scheme]').forEach(b => b.classList.toggle('active', b.dataset.scheme === root.dataset.scheme));
 }
@@ -30,19 +33,18 @@ function applyFont(font) {
   const preview = document.getElementById('fontPreview');
   if (preview) preview.style.fontFamily = FONT_STACKS[selected];
 }
-function loadSettings() {
-  callServer('getSettings', null, data => {
-    if (!data || !data.success) return;
-    applyAppearance(data.preferences || {});
-    applyFont(data.fontFamily);
-    settingsMembers = data.members || [];
-    renderSettingsMembers();
-    const isAdmin = currentUser && currentUser.privilege === 'admin';
-    document.getElementById('fontSettingsSection').style.display = isAdmin ? '' : 'none';
-    document.getElementById('addMemberBtn').disabled = !isAdmin;
-    ['newMemberName','newMemberEmail','newMemberPhone'].forEach(id => document.getElementById(id).disabled = !isAdmin);
-  });
+function applySettings(data) {
+  if (!data || !data.success) return;
+  applyAppearance({ chartType: 'bar', ...data.preferences });
+  applyFont(data.fontFamily);
+  settingsMembers = data.members || [];
+  renderSettingsMembers();
+  renderMonthlyChart();
+  const isAdmin = currentUser && currentUser.privilege === 'admin';
+  document.getElementById('fontSettingsSection').style.display = isAdmin ? '' : 'none';
+  document.querySelector('.member-create-grid').style.display = isAdmin ? '' : 'none';
 }
+function loadSettings() { callServer('getSettings', null, applySettings); }
 function savePreferences(patch) {
   callServer('saveSettings', patch, result => {
     if (result && result.success) {
@@ -72,10 +74,6 @@ document.getElementById('saveFontBtn').addEventListener('click', () => {
 
 function renderSettingsMembers() {
   const isAdmin = currentUser && currentUser.privilege === 'admin';
-  if (!isAdmin) {
-    settingsMemberList.innerHTML = '<div class="empty-state"><p>Member administration is available to administrators.</p></div>';
-    return;
-  }
   if (!settingsMembers.length) {
     settingsMemberList.innerHTML = '<div class="empty-state" style="padding:16px 0"><p>No members added yet.</p></div>';
     return;
@@ -88,7 +86,7 @@ function renderSettingsMembers() {
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0">
         <button class="edit-btn btn btn-outline btn-sm" data-id="${m.id}"><i class="fas fa-pen"></i> Edit</button>
-        <button class="del-btn" data-name="${escapeHtml(m.name)}" aria-label="Delete ${escapeHtml(m.name)}"><i class="fas fa-trash"></i></button>
+        ${isAdmin ? `<button class="del-btn" data-name="${escapeHtml(m.name)}" aria-label="Delete ${escapeHtml(m.name)}"><i class="fas fa-trash"></i></button>` : ''}
       </div>
     </div>`).join('') + '</div>';
   settingsMemberList.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -99,6 +97,7 @@ function renderSettingsMembers() {
     document.getElementById('editEmailInput').value = m.email || '';
     document.getElementById('editPhoneInput').value = m.phone || '';
     document.getElementById('editCurrentPinInput').value = '';
+    document.getElementById('currentPinGroup').style.display = m.name === currentUser.name ? '' : 'none';
     document.getElementById('editPinInput').value = '';
     document.getElementById('editMemberModal').style.display = 'flex';
   }));
@@ -108,25 +107,30 @@ function renderSettingsMembers() {
   }));
 }
 document.getElementById('cancelEditMemberBtn').addEventListener('click', () => document.getElementById('editMemberModal').style.display = 'none');
-document.getElementById('saveEditMemberBtn').addEventListener('click', () => {
-  const oldName = document.getElementById('editOldNameInput').value;
-  const newName = document.getElementById('editNameInput').value.trim();
-  const email = document.getElementById('editEmailInput').value.trim();
-  const phone = document.getElementById('editPhoneInput').value.trim();
-  const currentPin = document.getElementById('editCurrentPinInput').value.trim();
-  const newPin = document.getElementById('editPinInput').value.trim();
+function sendMemberUpdate(btn, payload, done) {
+  btn.disabled = true;
+  callServer('updateMember', payload, result => {
+    btn.disabled = false;
+    if (!result || !result.success) return showToast((result && result.message) || 'Failed to update.', 'error');
+    showToast(result.message, 'success');
+    done();
+  }, () => { btn.disabled = false; });
+}
+document.getElementById('saveEditMemberBtn').addEventListener('click', e => {
+  const oldName = $('#editOldNameInput').value, newName = $('#editNameInput').value.trim();
   if (!newName) return showToast('Please enter a name.', 'error');
-  if (!currentPin) return showToast('Please enter your current PIN.', 'error');
-  const saveBtn = document.getElementById('saveEditMemberBtn');
-  saveBtn.disabled = true; saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
-  callServer('updateMember', {oldName,newName,email,phone,currentPin,newPin}, result => {
-    saveBtn.disabled = false; saveBtn.innerHTML = 'Save Changes';
-    if (result && result.success) {
-      if (currentUser && currentUser.name.toLowerCase() === oldName.toLowerCase()) currentUser.name = newName;
-      document.getElementById('editMemberModal').style.display = 'none';
-      showToast(result.message, 'success'); fetchDashboard(); fetchHistory(); loadSettings();
-    } else showToast((result && result.message) || 'Failed to update member.', 'error');
-  }, () => { saveBtn.disabled = false; saveBtn.innerHTML = 'Save Changes'; });
+  sendMemberUpdate(e.currentTarget, { oldName, newName, email: $('#editEmailInput').value.trim(), phone: $('#editPhoneInput').value.trim() }, () => {
+    if (currentUser.name === oldName) currentUser.name = newName;
+    $('#editOldNameInput').value = newName;
+    fetchDashboard(); fetchHistory();
+  });
+});
+document.getElementById('savePinBtn').addEventListener('click', e => {
+  const oldName = $('#editOldNameInput').value, newPin = $('#editPinInput').value.trim();
+  const currentPin = $('#editCurrentPinInput').value.trim();
+  if (!/^\d{4,8}$/.test(newPin)) return showToast('New PIN must be 4-8 digits.', 'error');
+  if (oldName === currentUser.name && !currentPin) return showToast('Please enter your current PIN.', 'error');
+  sendMemberUpdate(e.currentTarget, { oldName, currentPin, newPin }, () => { $('#editPinInput').value = $('#editCurrentPinInput').value = ''; });
 });
 function addMember(name,email,phone) {
   const trimmed = name.trim();
@@ -147,3 +151,11 @@ function deleteMember(name) {
 }
 addMemberBtn.addEventListener('click', () => addMember(newMemberName.value, document.getElementById('newMemberEmail').value, document.getElementById('newMemberPhone').value));
 newMemberName.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMember(newMemberName.value, document.getElementById('newMemberEmail').value, document.getElementById('newMemberPhone').value); } });
+
+document.querySelectorAll('[data-chart-choice]').forEach(btn => btn.addEventListener('click', () => {
+  const d = document.documentElement.dataset;
+  const preferences = { theme: d.theme || 'light', scheme: d.scheme || 'indigo', chartType: btn.dataset.chartChoice };
+  applyAppearance(preferences);
+  renderMonthlyChart();
+  savePreferences({ preferences });
+}));

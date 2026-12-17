@@ -57,14 +57,14 @@ function renderHistory(transactions) {
 
         html += `
             <div class="history-item" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">
-                ${isBulkDeleteMode ? `
+                ${isBulkDeleteMode && tx.canModify ? `
                     <input type="checkbox" class="history-checkbox" data-row="${tx.id}" ${isChecked ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--danger);cursor:pointer;margin-right:10px;flex-shrink:0;">
                 ` : ''}
                 <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;">
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                         <span style="font-weight:600;font-size:14px;">${escapeHtml(tx.person)}</span>
                         <span style="font-size:10px;background:var(--card-bg);padding:1px 8px;border-radius:10px;border:1px solid var(--border);">${escapeHtml(tx.type)}</span>
-                        <span style="font-size:10px;color:var(--text-muted);">${escapeHtml(tx.category)}</span>
+                        <span style="font-size:10px;color:var(--text-muted);">${escapeHtml(tx.category)}${tx.subCategory ? ' · ' + escapeHtml(tx.subCategory) : ''}</span>
                     </div>
                     <div style="display:flex;gap:12px;font-size:11px;color:var(--text-muted);flex-wrap:wrap;">
                         <span><i class="far fa-calendar"></i> ${dateStr}</span>
@@ -77,7 +77,8 @@ function renderHistory(transactions) {
                     <span class="member-balance ${amountClass}" style="font-size:15px;">
                         <span class="currency">₹</span>${sign}${Math.abs(tx.amount).toFixed(0)}
                     </span>
-                    ${!isBulkDeleteMode ? `
+                    ${!isBulkDeleteMode && tx.canModify ? `
+                        <button class="edit-tx-btn" data-row="${tx.id}" style="background:none;border:none;color:var(--text-muted);font-size:16px;padding:6px;cursor:pointer;" aria-label="Edit"><i class="fas fa-pen"></i></button>
                         <button class="del-tx-btn" data-row="${tx.id}" style="background:none;border:none;color:var(--text-muted);font-size:16px;padding:6px 8px;cursor:pointer;border-radius:6px;touch-action:manipulation;" aria-label="Delete">
                             <i class="fas fa-trash-alt"></i>
                         </button>
@@ -111,6 +112,8 @@ function renderHistory(transactions) {
         });
     });
 
+    document.querySelectorAll('.edit-tx-btn').forEach(btn => btn.addEventListener('click', () => openEditTx(btn.dataset.row)));
+
     // Bind bulk checkboxes
     document.querySelectorAll('.history-checkbox').forEach(cb => {
         cb.addEventListener('change', function() {
@@ -138,7 +141,7 @@ const cancelHistoryBulkDeleteBtn = $('#cancelHistoryBulkDeleteBtn');
 
 function updateHistoryBulkCount() {
     const count = selectedTxRows.size;
-    const totalVisible = currentHistoryData ? currentHistoryData.length : 0;
+    const totalVisible = currentHistoryData ? currentHistoryData.filter(t => t.canModify).length : 0;
 
     bulkSelectionCount.textContent = `${count} ${count === 1 ? 'entry' : 'entries'} selected for deletion`;
     confirmHistoryBulkDeleteBtn.disabled = count === 0;
@@ -184,7 +187,7 @@ bulkDeleteModeBtn.addEventListener('click', () => {
 if (selectAllHistoryBulk) {
     selectAllHistoryBulk.addEventListener('change', function() {
         if (this.checked) {
-            currentHistoryData.forEach(tx => selectedTxRows.add(tx.id));
+            currentHistoryData.filter(t => t.canModify).forEach(tx => selectedTxRows.add(tx.id));
         } else {
             selectedTxRows.clear();
         }
@@ -237,3 +240,33 @@ resetFilterBtn.addEventListener('click', function() {
     applyHistoryFilters();
 });
 
+
+// ============================================================
+//  EDIT ENTRY (own entries; admin can edit all)
+// ============================================================
+function openEditTx(id) {
+    const t = rawHistoryCache.find(x => x.id === id);
+    if (!t) return;
+    const names = members.includes(t.person) ? members : [t.person, ...members];
+    $('#etPerson').innerHTML = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    $('#etCategory').innerHTML = categoryOptions(t.category);
+    for (const [k, v] of Object.entries({ Person: t.person, Type: t.type, Amount: t.amount, Date: t.date, Notes: t.notes, Other: t.subCategory }))
+        $('#et' + k).value = v || '';
+    $('#etOther').style.display = t.category === 'Other' ? '' : 'none';
+    $('#editTxModal').dataset.id = id;
+    $('#editTxModal').style.display = 'flex';
+}
+$('#etCategory').addEventListener('change', e => $('#etOther').style.display = e.target.value === 'Other' ? '' : 'none');
+$('#etCancel').addEventListener('click', () => $('#editTxModal').style.display = 'none');
+$('#etSave').addEventListener('click', () => {
+    const category = $('#etCategory').value, subCategory = $('#etOther').value.trim();
+    if (category === 'Other' && !subCategory) return showToast('Please type the category.', 'error');
+    callServer('updateTransaction', { id: $('#editTxModal').dataset.id, person: $('#etPerson').value, type: $('#etType').value,
+        amount: $('#etAmount').value, date: $('#etDate').value, notes: $('#etNotes').value, category, subCategory }, (r) => {
+        if (!r.success) return showToast(r.message || 'Could not update.', 'error');
+        $('#editTxModal').style.display = 'none';
+        showToast(r.message, 'success');
+        fetchHistory();
+        fetchDashboard();
+    });
+});
