@@ -97,3 +97,9 @@
 input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; }
+
+.filter-row{display:flex;gap:8px;margin-bottom:10px}
+.filter-row .form-control{flex:1;min-width:0;padding:6px 8px;font-size:12px}
+.split-members{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.split-members label{display:flex;gap:8px;align-items:center;font-weight:500}
+.bulk-other{margin-top:4px}
