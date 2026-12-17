@@ -19,6 +19,7 @@ const ENDPOINTS = {
   verifyPin:              (p) => ['POST',   '/api/auth', { action: 'login', ...p }],
   logout:                 ()  => ['POST',   '/api/auth', { action: 'logout' }],
   getSession:             ()  => ['GET',    '/api/auth'],
+  getReport:              (name) => ['GET', '/api/report?' + new URLSearchParams({ member: name })],
   getSettings:            ()  => ['GET',    '/api/settings'],
   saveSettings:           (p) => ['PUT',    '/api/settings', p],
 };

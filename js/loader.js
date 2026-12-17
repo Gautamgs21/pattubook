@@ -6,7 +6,7 @@
   const MODALS = ['edit-member-modal', 'edit-tx-modal', 'pin-modal'];
   const SCRIPTS = [
     'js/state.js', 'js/dom.js', 'js/utils.js', 'js/api.js', 'js/router.js', 'js/auth.js',
-    'js/pages/dashboard.js', 'js/pages/transaction.js', 'js/pages/history.js', 'js/pages/settings.js',
+    'js/pages/dashboard.js', 'js/pages/report.js', 'js/pages/transaction.js', 'js/pages/history.js', 'js/pages/settings.js',
     'js/app.js',
   ];
   const get = async (url) => {
