@@ -61,10 +61,10 @@ function renderDashboard(data) {
             const sign = bal > 0 ? '+' : '';
             const initials = m.name.charAt(0).toUpperCase();
             html += `
-                <div class="member-item">
+                <div class="member-item${m.birthday ? ' birthday' : ''}">
                     <div class="member-info">
                         <div class="member-avatar" style="background:${getColorForName(m.name)}">${initials}</div>
-                        <span class="member-name">${escapeHtml(m.name)}</span>
+                        <span class="member-name">${escapeHtml(m.name)}${m.birthday ? ' <span class="bday-tag">🎂 Happy Birthday!</span>' : ''}</span>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;">
                         <span class="member-balance ${balanceClass}">
@@ -79,6 +79,9 @@ function renderDashboard(data) {
         memberListContainer.innerHTML = html;
     }
 
+    const own = currentUser.name;
+    fillSelect('reportMemberSelect', (currentUser.privilege === 'admin' ? [own, ...members.filter(m => m !== own)] : [own]).map(m => [m, m]));
+    startBirthdayBursts();
     fillSelect('monthlyMemberSelect', [['ALL','All members'], ...members.map(m => [m, m])]);
     fillSelect('categoryMemberSelect', [['ALL','All members'], ...members.map(m => [m, m])]);
     fillSelect('monthlyCategorySelect', [['ALL','All categories'], ...CATEGORIES.map(c => [c, c])]);

@@ -96,6 +96,7 @@ function renderSettingsMembers() {
     document.getElementById('editNameInput').value = m.name;
     document.getElementById('editEmailInput').value = m.email || '';
     document.getElementById('editPhoneInput').value = m.phone || '';
+    document.getElementById('editDobInput').value = m.dob || '';
     document.getElementById('editCurrentPinInput').value = '';
     document.getElementById('currentPinGroup').style.display = m.name === currentUser.name ? '' : 'none';
     document.getElementById('editPinInput').value = '';
@@ -119,7 +120,7 @@ function sendMemberUpdate(btn, payload, done) {
 document.getElementById('saveEditMemberBtn').addEventListener('click', e => {
   const oldName = $('#editOldNameInput').value, newName = $('#editNameInput').value.trim();
   if (!newName) return showToast('Please enter a name.', 'error');
-  sendMemberUpdate(e.currentTarget, { oldName, newName, email: $('#editEmailInput').value.trim(), phone: $('#editPhoneInput').value.trim() }, () => {
+  sendMemberUpdate(e.currentTarget, { oldName, newName, email: $('#editEmailInput').value.trim(), phone: $('#editPhoneInput').value.trim(), dob: $('#editDobInput').value }, () => {
     if (currentUser.name === oldName) currentUser.name = newName;
     $('#editOldNameInput').value = newName;
     fetchDashboard(); fetchHistory();
